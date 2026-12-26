@@ -98,7 +98,7 @@ def summarize() -> None:
     exp_path = Path("experiments") / CONFIG.experiment_name
     if not exp_path.is_dir():
         raise FileNotFoundError(f"Directory not found: {str(exp_path)}")
-    avaliable_ids, task_results = [], []
+    available_ids, task_results = [], []
     for tid in task_ids:
         iteration_file = exp_path / tid / "iteration.jsonl"
         try:
@@ -113,12 +113,13 @@ def summarize() -> None:
                 )
         except Exception as e:
             print(
-                f"⚠️ Errror occured when load results from {str(iteration_file)}: {repr(e)}",
+                f"⚠️ Could not load results from {str(iteration_file)}: {repr(e)}",
                 flush=True
                 )
-        avaliable_ids.append(tid)
+            continue
+        available_ids.append(tid)
         task_results.append(metrics)
     
-    print(f"Total tasks: {len(task_ids)}, avaliable: {len(avaliable_ids)}")
-    if len(avaliable_ids) > 0:
-        show_results(CONFIG.experiment_name, task_ids, task_results)
+    print(f"Total tasks: {len(task_ids)}, available: {len(available_ids)}")
+    if available_ids:
+        show_results(CONFIG.experiment_name, available_ids, task_results)
