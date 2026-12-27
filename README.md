@@ -180,6 +180,13 @@ reported as the SHA-256 digest of its UTF-8 bytes. This check cannot verify
 test source equality or explain why a call failed. It leaves the score
 calculation unchanged.
 
+All supplied reports must have exit code 0 or 1, a complete set of unique
+nonblank node IDs and a summary consistent with the recorded outcomes.
+This includes the optional target and final reports. A malformed report
+stops the comparison. A missing call in a valid report stays unobserved.
+Check that retained passes, failed calls and unobserved results add up to
+the number of earlier passes in scope.
+
 ### 🧹 Clearing Unfinished Tasks
 You can clean up unfinished or failed tasks by using the `swe_ci.clear` command and specifying the `--experiment_name` and `--splitting` parameters. The command will list all unfinished tasks and prompt for confirmation before removal:
 ```bash

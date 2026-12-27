@@ -74,3 +74,37 @@ class TestTransitions(unittest.TestCase):
         for invalid in ({"exitcode": 2}, {"summary": {"total": 2}}):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 compare(report(a="passed"), report(a="failed") | invalid)
+
+    def test_bad_reports_in_every_position(self):
+        import copy
+        original = report(a="failed")
+        invalid = []
+        for name, change, reason in [
+            ("interrupted", lambda r: r.update(exitcode=2), "exit code"),
+            ("missing row", lambda r: r["summary"].update(total=2), "total"),
+            ("phantom pass", lambda r: r["summary"].update(passed=1), "counts"),
+            ("inconsistent collection", lambda r: r["summary"].update(collected=2), "collected"),
+            ("empty ID", lambda r: r["tests"][0].update(nodeid=""), "nonblank"),
+            ("blank ID", lambda r: r["tests"][0].update(nodeid=" \t"), "nonblank"),
+            ("duplicate", lambda r: r["tests"].append(r["tests"][0]), "duplicate"),
+        ]:
+            row = copy.deepcopy(original)
+            change(row)
+            invalid.append((name, row, reason))
+        for position in ["before", "after", "target", "final"]:
+            for name, malformed, reason in invalid:
+                kwargs = dict(before=report(a="passed"), after=original, target=report(a="passed"), final=original)
+                kwargs[position] = malformed
+                with self.subTest(position=position, case=name), self.assertRaisesRegex(
+                    ValueError, position + " report: .*" + reason
+                ):
+                    compare(**kwargs)
+
+    def test_mixed_coverage_and_abnormal_teardown(self):
+        previous = report(a="passed", b="passed", c="passed", d="passed", e="passed")
+        following = report(a="passed", b="failed", c="skipped", d="failed")
+        following["tests"][-1]["teardown"] = None
+        following["summary"].update(collected=5, deselected=1, error=0)
+        result = compare(previous, following)
+        self.assertEqual((result["retained"], result["failed_calls"], result["unobserved"]), (1, 1, 3))
+        self.assertEqual(result["checked"], result["retained"] + result["failed_calls"] + result["unobserved"])
