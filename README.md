@@ -155,6 +155,38 @@ PYTHONPATH=src python -m swe_ci.summarize \
     --splitting <SPLITTING>
 ```
 
+#### Optional per-test comparison
+
+Two steps can have the same number of passes even if a previously passing
+test fails. To check one consecutive pair of recorded states, supply the
+two pytest JSON reports in order. In a released trajectory, for example,
+
+```bash
+PYTHONPATH=src python -m swe_ci.transitions \
+    "$TASK/Iter_02/test_report.json" "$TASK/Iter_03/test_report.json" \
+    --target "$TASK/target/test_report.json" --final "$TASK/Iter_04/test_report.json"
+```
+
+Set `TASK` to the task directory. In a local run, use the corresponding
+timestamped paths. Verify the ordering against `iteration.jsonl` and do
+not compare across a missing attempt. The optional `--target` restricts the
+earlier passes to tests that passed on the reference. The optional `--final`
+checks the affected tests at the last step.
+
+The comparison matches exact pytest node IDs and requires normal setup and
+teardown. Skips, absent IDs and stage errors count as unobserved. A changed
+roster is flagged, but common tests are still compared. Each failed ID is
+reported as the SHA-256 digest of its UTF-8 bytes. This check cannot verify
+test source equality or explain why a call failed. It leaves the score
+calculation unchanged.
+
+All supplied reports must have exit code 0 or 1, a complete set of unique
+nonblank node IDs and a summary consistent with the recorded outcomes.
+This includes the optional target and final reports. A malformed report
+stops the comparison. A missing call in a valid report stays unobserved.
+Check that retained passes, failed calls and unobserved results add up to
+the number of earlier passes in scope.
+
 ### 🧹 Clearing Unfinished Tasks
 You can clean up unfinished or failed tasks by using the `swe_ci.clear` command and specifying the `--experiment_name` and `--splitting` parameters. The command will list all unfinished tasks and prompt for confirmation before removal:
 ```bash
